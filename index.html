@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Cotação de Frete com Margem</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topo">
+  <h1>🚚 Calculadora de Frete com Margem</h1>
+  <p>Cote pelo custo real — nunca mais feche frete no chute e perca a margem.</p>
+</header>
+
+<main class="layout">
+  <!-- FORMULÁRIO -->
+  <section class="card">
+    <h2>1. Dados da cotação</h2>
+    <form id="form-cotacao" autocomplete="off">
+      <label>Cliente
+        <input type="text" id="cliente" placeholder="Ex.: Distribuidora Exemplo">
+      </label>
+      <div class="grid2">
+        <label>Origem
+          <input type="text" id="origem" placeholder="Ex.: Uberaba/MG" value="Uberaba/MG">
+        </label>
+        <label>Destino
+          <input type="text" id="destino" placeholder="Ex.: Uberlândia/MG">
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Distância (km, só ida)
+          <input type="number" id="distancia" min="0" step="0.1" value="100">
+        </label>
+        <label>Tipo de viagem
+          <select id="tipo-viagem">
+            <option value="ida">Só ida</option>
+            <option value="idaVolta" selected>Ida e volta (retorno conta no custo)</option>
+          </select>
+        </label>
+      </div>
+
+      <h3>Peso e cubagem</h3>
+      <div class="grid2">
+        <label>Peso real (kg)
+          <input type="number" id="peso" min="0" step="0.1" value="800">
+        </label>
+        <label>Fator de cubagem (kg/m³)
+          <input type="number" id="fator" min="1" step="1" value="300">
+        </label>
+      </div>
+      <div class="grid4">
+        <label>Compr. (cm)
+          <input type="number" id="comp" min="0" step="0.1" value="120">
+        </label>
+        <label>Larg. (cm)
+          <input type="number" id="larg" min="0" step="0.1" value="100">
+        </label>
+        <label>Alt. (cm)
+          <input type="number" id="alt" min="0" step="0.1" value="100">
+        </label>
+        <label>Volumes (qtd)
+          <input type="number" id="volumes" min="0" step="1" value="10">
+        </label>
+      </div>
+      <p class="ajuda" id="cubagem-info">—</p>
+
+      <h3>Veículo e custos</h3>
+      <label>Tipo de veículo
+        <select id="veiculo">
+          <option value="utilitario">Utilitário / Van</option>
+          <option value="toco" selected>Toco</option>
+          <option value="truck">Truck</option>
+          <option value="carreta">Carreta</option>
+        </select>
+      </label>
+      <div class="grid2">
+        <label>Custo por km do veículo (R$/km)
+          <input type="number" id="custo-km" min="0" step="0.01" value="3.80">
+        </label>
+        <label>Pedágio total (R$)
+          <input type="number" id="pedagio" min="0" step="0.01" value="60">
+        </label>
+      </div>
+      <div class="grid2">
+        <label>Diária / ajudante / outros (R$)
+          <input type="number" id="diaria" min="0" step="0.01" value="150">
+        </label>
+        <label>Impostos sobre o preço (%)
+          <input type="number" id="impostos" min="0" max="99" step="0.1" value="12">
+        </label>
+      </div>
+
+      <h3>Margem e preço manual</h3>
+      <div class="grid2">
+        <label>Margem desejada (%)
+          <input type="number" id="margem" min="0" max="99" step="0.5" value="20">
+        </label>
+        <label>Preço que você pensou em cobrar (R$) — opcional
+          <input type="number" id="preco-manual" min="0" step="0.01" placeholder="Ex.: 1200">
+        </label>
+      </div>
+      <div id="alerta-manual" class="alerta" hidden></div>
+      <div id="alerta-erro" class="alerta alerta-erro" hidden></div>
+
+      <div class="acoes">
+        <button type="button" id="btn-salvar" class="btn-principal">💾 Salvar cotação no histórico</button>
+        <button type="reset" id="btn-limpar" class="btn-secundario">Limpar</button>
+      </div>
+    </form>
+
+    <details class="padroes">
+      <summary>⚙️ Custos padrão por km de cada veículo (editável)</summary>
+      <div class="grid2">
+        <label>Utilitário (R$/km)<input type="number" id="padrao-utilitario" min="0" step="0.01"></label>
+        <label>Toco (R$/km)<input type="number" id="padrao-toco" min="0" step="0.01"></label>
+        <label>Truck (R$/km)<input type="number" id="padrao-truck" min="0" step="0.01"></label>
+        <label>Carreta (R$/km)<input type="number" id="padrao-carreta" min="0" step="0.01"></label>
+      </div>
+      <p class="ajuda">Salvos automaticamente neste aparelho. Inclua no custo/km: combustível, manutenção, pneus, depreciação e salário do motorista por km.</p>
+    </details>
+  </section>
+
+  <!-- RESULTADO -->
+  <section class="card resultado">
+    <h2>2. Resultado da cotação</h2>
+    <div class="resultado-grid">
+      <div class="metrica">
+        <span>Custo total da viagem</span>
+        <strong id="r-custo-total">R$ 0,00</strong>
+        <small id="r-custo-detalhe">—</small>
+      </div>
+      <div class="metrica">
+        <span>Preço mínimo (margem zero)</span>
+        <strong id="r-preco-minimo">R$ 0,00</strong>
+        <small>Abaixo disso é prejuízo</small>
+      </div>
+      <div class="metrica destaque">
+        <span>Preço sugerido (com sua margem)</span>
+        <strong id="r-preco-sugerido">R$ 0,00</strong>
+        <small id="r-lucro">Lucro: R$ 0,00</small>
+      </div>
+      <div class="metrica">
+        <span>Peso considerado</span>
+        <strong id="r-peso">0 kg</strong>
+        <small id="r-custo-kg">—</small>
+      </div>
+    </div>
+
+    <h3>Comparativo: mesma rota, 2 veículos</h3>
+    <div class="grid2">
+      <label>Veículo A
+        <select id="comp-a">
+          <option value="utilitario">Utilitário / Van</option>
+          <option value="toco" selected>Toco</option>
+          <option value="truck">Truck</option>
+          <option value="carreta">Carreta</option>
+        </select>
+      </label>
+      <label>Veículo B
+        <select id="comp-b">
+          <option value="utilitario">Utilitário / Van</option>
+          <option value="toco">Toco</option>
+          <option value="truck" selected>Truck</option>
+          <option value="carreta">Carreta</option>
+        </select>
+      </label>
+    </div>
+    <div class="comparativo">
+      <div class="comp-card" id="comp-card-a"></div>
+      <div class="comp-card" id="comp-card-b"></div>
+    </div>
+    <p class="ajuda" id="comp-resumo"></p>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section class="card historico">
+    <h2>3. Histórico de cotações</h2>
+    <div class="totais-mes">
+      <div><span>Cotações neste mês</span><strong id="h-qtd-mes">0</strong></div>
+      <div><span>Total cotado no mês</span><strong id="h-total-mes">R$ 0,00</strong></div>
+      <div><span>Lucro previsto no mês</span><strong id="h-lucro-mes">R$ 0,00</strong></div>
+    </div>
+    <div id="lista-historico"></div>
+    <p class="ajuda" id="historico-vazio">Nenhuma cotação salva ainda. Calcule e toque em “Salvar cotação”.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Feito para transportadoras e distribuidoras — funciona offline, dados salvos só neste aparelho.</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
